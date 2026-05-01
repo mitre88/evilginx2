@@ -86,8 +86,8 @@ func (o *CertDb) generateCertificates() error {
 	}
 
 	if err != nil {
-		// private key corrupted or not found, recreate and delete all public certificates
-		os.RemoveAll(filepath.Join(o.cache_dir, "*"))
+		os.RemoveAll(o.cache_dir)
+		os.MkdirAll(o.cache_dir, 0700)
 
 		key, err = rsa.GenerateKey(rand.Reader, 2048)
 		if err != nil {
