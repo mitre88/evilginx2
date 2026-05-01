@@ -2,22 +2,24 @@ package core
 
 import (
 	"bufio"
-	"crypto/rc4"
+	"bytes"
+	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
-	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"io"
 	"io/ioutil"
-	"math/rand"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"golang.org/x/crypto/chacha20"
 
 	"github.com/kgretzky/evilginx2/database"
 	"github.com/kgretzky/evilginx2/log"
@@ -1775,7 +1777,15 @@ func (t *Terminal) createPhishUrl(base_url string, params *url.Values) string {
 			crc += byte(c)
 		}
 
-		c, _ := rc4.NewCipher([]byte(enc_key))
+		key32 := make([]byte, 32)
+		h := sha256.Sum256([]byte(enc_key))
+		copy(key32, h[:])
+
+		c, err := chacha20.NewCipher(key32, make([]byte, 12))
+		if err != nil {
+			log.Error("failed to create cipher: %s", err)
+			return ret
+		}
 		enc_params := make([]byte, len(dec_params)+1)
 		c.XORKeyStream(enc_params[1:], []byte(dec_params))
 		enc_params[0] = crc

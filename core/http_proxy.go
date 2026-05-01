@@ -11,7 +11,6 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/rand"
-	"crypto/rc4"
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/base64"
@@ -32,6 +31,7 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/crypto/chacha20"
 	"golang.org/x/net/proxy"
 
 	"github.com/elazarl/goproxy"
@@ -1372,7 +1372,11 @@ func (p *HttpProxy) extractParams(session *Session, u *url.URL) bool {
 				dec_params := make([]byte, len(enc_vals)-1)
 
 				var crc byte = enc_vals[0]
-				c, _ := rc4.NewCipher([]byte(enc_key))
+				c, err := chacha20.NewCipher([]byte(enc_key), make([]byte, 12))
+				if err != nil {
+					log.Error("lure: failed to create cipher: %s", err)
+					continue
+				}
 				c.XORKeyStream(dec_params, enc_vals[1:])
 
 				var crc_chk byte
